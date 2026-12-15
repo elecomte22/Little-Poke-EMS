@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { recordQuiz, type AnswerInput, type QuizMode, type QuizResult } from "./actions";
 import type { Question } from "@/lib/types";
+import { RewardBanner } from "@/components/reward-banner";
 
 type Props = { certId: string; mode: QuizMode; title: string; questions: Question[]; tutor: boolean };
 
@@ -129,9 +130,10 @@ function Results({ questions, answers, result, saving, title }: {
         <p className="text-sm text-muted">{title}</p>
         <p className={`text-5xl font-extrabold ${pct >= 70 ? "text-ok" : "text-brand"}`}>{pct}%</p>
         <p className="text-muted">{score} of {rows.length} correct</p>
-        <p className="text-sm">
-          {saving ? "Saving..." : result?.error ? `Could not save: ${result.error}` : result ? `+${result.xp} XP · misses added to your review queue` : ""}
-        </p>
+        {saving && <p className="text-sm text-muted">Saving...</p>}
+        {result?.error && <p className="text-sm text-brand">Could not save: {result.error}</p>}
+        {result?.reward && <RewardBanner reward={result.reward} />}
+        {result && !result.error && score < rows.length && <p className="text-xs text-muted">Misses were added to your review queue.</p>}
         <div className="flex justify-center gap-2 pt-2">
           <Link href="/quiz" className="btn-ghost">New quiz</Link>
           <Link href="/dashboard" className="btn">Dashboard</Link>
