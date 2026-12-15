@@ -16,7 +16,11 @@ export async function SiteHeader() {
         <Link href="/" className="text-lg font-bold">
           <span className="text-brand">Little Poke</span> EMS
         </Link>
-        <div className="flex items-center gap-4 text-sm font-medium">
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-sm font-medium">
+          <Link href="/study">Study</Link>
+          {signedIn && <Link href="/quiz">Quiz</Link>}
+          {signedIn && <Link href="/match">Match</Link>}
+          <Link href="/library">Videos</Link>
           {signedIn ? (
             <>
               <Link href="/dashboard">Dashboard</Link>

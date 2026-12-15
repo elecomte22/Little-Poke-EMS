@@ -19,11 +19,15 @@ async function DashboardPageContent() {
     );
   }
 
-  const [{ data: domains }, { data: progress }, { count: attempts }] = await Promise.all([
+  const [{ data: domains }, { data: progress }, { count: attempts }, { count: due }, { data: xpRows }] = await Promise.all([
     supabase.from("domains").select("*").eq("cert_id", certId).order("sort_order").returns<Domain[]>(),
     supabase.from("domain_progress").select("*").eq("user_id", userId).eq("cert_id", certId).returns<DomainProgress[]>(),
     supabase.from("attempts").select("id", { count: "exact", head: true }).eq("user_id", userId),
+    supabase.from("review_queue").select("question_id", { count: "exact", head: true })
+      .eq("user_id", userId).lte("due_at", new Date().toISOString()),
+    supabase.from("attempts").select("xp").eq("user_id", userId),
   ]);
+  const xp = (xpRows ?? []).reduce((s, r) => s + (r.xp ?? 0), 0);
 
   const answered = (progress ?? []).reduce((s, p) => s + p.answered, 0);
   const correct = (progress ?? []).reduce((s, p) => s + p.correct, 0);
@@ -33,6 +37,7 @@ async function DashboardPageContent() {
     ["Questions answered", answered.toString()],
     ["Overall accuracy", answered ? `${Math.round((correct / answered) * 100)}%` : "–"],
     ["Quizzes taken", String(attempts ?? 0)],
+    ["XP earned", String(xp)],
     ["Days to exam", daysLeft !== null && daysLeft >= 0 ? String(daysLeft) : "–"],
   ];
 
@@ -42,7 +47,7 @@ async function DashboardPageContent() {
         <h1 className="text-2xl font-bold">Welcome back, {profile.display_name}</h1>
         <p className="text-muted">Studying for {certId}</p>
       </div>
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
         {stats.map(([label, value]) => (
           <div key={label} className="card p-4">
             <div className="text-2xl font-bold">{value}</div>
@@ -54,13 +59,28 @@ async function DashboardPageContent() {
         <h2 className="font-semibold">Progress by exam domain</h2>
         <DomainBars domains={domains ?? []} progress={progress ?? []} />
       </div>
-      <div className="card flex items-center justify-between">
-        <div>
-          <h2 className="font-semibold">Practice exams and quizzes</h2>
-          <p className="text-sm text-muted">Coming in the next build step.</p>
-        </div>
-        <button className="btn" disabled>Start a quiz</button>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          ["/quiz", "Quizzes and exams", "Quick quizzes, domain drills and weighted practice exams."],
+          ["/study", "Study modules", "Short lessons by exam domain with level-up quizzes."],
+          ["/match", "Matching games", "Drugs, rhythms, signs and triage against the clock."],
+          ["/library", "Video library", "EMS educators organized by topic."],
+        ].map(([href, title, body]) => (
+          <Link key={href} href={href} className="card block p-5 hover:border-brand">
+            <h2 className="font-semibold">{title}</h2>
+            <p className="mt-1 text-sm text-muted">{body}</p>
+          </Link>
+        ))}
       </div>
+      {(due ?? 0) > 0 && (
+        <div className="card flex items-center justify-between">
+          <div>
+            <h2 className="font-semibold">{due} missed questions due for review</h2>
+            <p className="text-sm text-muted">Spaced review helps misses stick.</p>
+          </div>
+          <Link href={`/quiz/play?review=1&count=${due}`} className="btn">Review now</Link>
+        </div>
+      )}
     </div>
   );
 }
