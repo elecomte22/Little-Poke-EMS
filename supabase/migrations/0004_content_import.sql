@@ -1,12 +1,12 @@
 -- Idempotent importer for study content. Takes the JSON produced by
 -- scripts/build-content-json.mjs. Callable only by the database owner (SQL editor / migrations).
 create function private.import_content(doc jsonb) returns text
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public as $fn$
 declare
   cert text := doc->>'cert';
   m jsonb; qq jsonb; s jsonb; t jsonb; it jsonb;
   mid uuid; qid uuid; sid uuid; did uuid;
-  i int; j int;
+  i int;
   nq int := 0; nm int := 0; ns int := 0; ni int := 0;
 begin
   for m, i in select value, ordinality::int from jsonb_array_elements(coalesce(doc->'modules', '[]')) with ordinality loop
@@ -61,6 +61,6 @@ begin
   end loop;
 
   return format('%s modules, %s questions, %s matching sets, %s media items', nm, nq, ns, ni);
-end $$;
+end $fn$;
 
 revoke execute on function private.import_content(jsonb) from public, anon, authenticated;
