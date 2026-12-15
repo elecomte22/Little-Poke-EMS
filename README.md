@@ -17,7 +17,7 @@ Built with Next.js 16, Tailwind CSS 4 and Supabase.
 ## Set up
 
 1. Create a free project at https://supabase.com.
-2. In the Supabase SQL editor, run `supabase/migrations/0001_foundation.sql`, then `supabase/seed.sql`.
+2. In the Supabase SQL editor, run the files in `supabase/migrations/` in order, then `supabase/seed.sql`.
 3. Copy `.env.example` to `.env.local` and fill in the project URL and publishable key.
 4. `npm install` then `npm run dev`, and open http://localhost:3000.
 5. To make yourself an admin, run in the SQL editor:
