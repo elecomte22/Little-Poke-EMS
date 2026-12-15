@@ -4,6 +4,10 @@ import { requireProfile } from "@/lib/session";
 import { DomainBars } from "@/components/domain-bars";
 import { daysUntil } from "@/lib/dates";
 import type { Domain, DomainProgress } from "@/lib/types";
+import { getStats } from "@/lib/stats";
+import { EMPTY_STATS } from "@/lib/gamify";
+import { LevelCard } from "@/components/level-card";
+import { BadgeGrid } from "@/components/badge-grid";
 
 async function DashboardPageContent() {
   const { supabase, userId, profile } = await requireProfile();
@@ -19,25 +23,25 @@ async function DashboardPageContent() {
     );
   }
 
-  const [{ data: domains }, { data: progress }, { count: attempts }, { count: due }, { data: xpRows }] = await Promise.all([
+  const [{ data: domains }, { data: progress }, { count: attempts }, { count: due }, statsRow] = await Promise.all([
     supabase.from("domains").select("*").eq("cert_id", certId).order("sort_order").returns<Domain[]>(),
     supabase.from("domain_progress").select("*").eq("user_id", userId).eq("cert_id", certId).returns<DomainProgress[]>(),
     supabase.from("attempts").select("id", { count: "exact", head: true }).eq("user_id", userId),
     supabase.from("review_queue").select("question_id", { count: "exact", head: true })
       .eq("user_id", userId).lte("due_at", new Date().toISOString()),
-    supabase.from("attempts").select("xp").eq("user_id", userId),
+    getStats(supabase, userId),
   ]);
-  const xp = (xpRows ?? []).reduce((s, r) => s + (r.xp ?? 0), 0);
+  const stats = statsRow ?? EMPTY_STATS;
 
   const answered = (progress ?? []).reduce((s, p) => s + p.answered, 0);
   const correct = (progress ?? []).reduce((s, p) => s + p.correct, 0);
   const daysLeft = profile.exam_date ? daysUntil(profile.exam_date) : null;
 
-  const stats = [
+  const tiles = [
     ["Questions answered", answered.toString()],
     ["Overall accuracy", answered ? `${Math.round((correct / answered) * 100)}%` : "–"],
     ["Quizzes taken", String(attempts ?? 0)],
-    ["XP earned", String(xp)],
+    ["Day streak", stats.current_streak ? `🔥 ${stats.current_streak}` : "0"],
     ["Days to exam", daysLeft !== null && daysLeft >= 0 ? String(daysLeft) : "–"],
   ];
 
@@ -47,13 +51,21 @@ async function DashboardPageContent() {
         <h1 className="text-2xl font-bold">Welcome back, {profile.display_name}</h1>
         <p className="text-muted">Studying for {certId}</p>
       </div>
+      <LevelCard stats={stats} />
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-5">
-        {stats.map(([label, value]) => (
+        {tiles.map(([label, value]) => (
           <div key={label} className="card p-4">
             <div className="text-2xl font-bold">{value}</div>
             <div className="text-xs text-muted">{label}</div>
           </div>
         ))}
+      </div>
+      <div className="card space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold">Badges</h2>
+          <Link href="/leaderboard" className="text-sm font-medium text-brand">Leaderboards →</Link>
+        </div>
+        <BadgeGrid stats={stats} />
       </div>
       <div className="card space-y-4">
         <h2 className="font-semibold">Progress by exam domain</h2>

@@ -21,9 +21,11 @@ export async function SiteHeader() {
           {signedIn && <Link href="/quiz">Quiz</Link>}
           {signedIn && <Link href="/match">Match</Link>}
           <Link href="/library">Videos</Link>
+          <Link href="/leaderboard">Leaders</Link>
           {signedIn ? (
             <>
               <Link href="/dashboard">Dashboard</Link>
+              <Link href="/friends">Friends</Link>
               <Link href="/profile">Profile</Link>
               <form action={signOut}>
                 <button className="btn-ghost py-1">Sign out</button>

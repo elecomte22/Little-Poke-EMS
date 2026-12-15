@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { requireProfile } from "@/lib/session";
+import { buildReward, getStats } from "@/lib/stats";
+import { EMPTY_STATS, type Reward } from "@/lib/gamify";
 
 export type AnswerInput = { questionId: string; choiceIds: string[]; seconds: number };
 export type QuizMode = "practice_exam" | "level_up" | "custom";
-export type QuizResult = { attemptId?: string; correct: number; total: number; xp: number; error?: string };
+export type QuizResult = { attemptId?: string; correct: number; total: number; xp: number; reward?: Reward; error?: string };
 
 const DAY = 86_400_000;
 
@@ -26,8 +28,11 @@ export async function recordQuiz(certId: string, mode: QuizMode, answers: Answer
     return { ...a, isCorrect: right.length > 0 && right.length === picked.length && right.every((id, i) => id === picked[i]) };
   });
   const correct = graded.filter((g) => g.isCorrect).length;
-  const xp = correct * 10 + (mode === "practice_exam" ? 20 : 0);
+  // 10 XP per correct answer, +25 for a perfect score on 5 or more questions, +20 for finishing an exam.
+  const perfect = correct === graded.length && graded.length >= 5;
+  const xp = correct * 10 + (perfect ? 25 : 0) + (mode === "practice_exam" ? 20 : 0);
   const now = new Date();
+  const before = (await getStats(supabase, userId)) ?? EMPTY_STATS;
 
   const { data: attempt, error } = await supabase.from("attempts").insert({
     user_id: userId, cert_id: certId, mode, started_at: now.toISOString(), finished_at: now.toISOString(),
@@ -56,6 +61,8 @@ export async function recordQuiz(certId: string, mode: QuizMode, answers: Answer
   if (upserts.length) await supabase.from("review_queue").upsert(upserts);
   if (graduate.length) await supabase.from("review_queue").delete().eq("user_id", userId).in("question_id", graduate);
 
+  const after = (await getStats(supabase, userId)) ?? before;
   revalidatePath("/dashboard");
-  return { attemptId: attempt.id, correct, total: graded.length, xp };
+  revalidatePath("/u/[username]", "page");
+  return { attemptId: attempt.id, correct, total: graded.length, xp, reward: buildReward(before, after, xp) };
 }

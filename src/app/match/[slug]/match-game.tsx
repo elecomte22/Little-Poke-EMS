@@ -5,6 +5,8 @@ import Link from "next/link";
 import { recordMatch } from "../actions";
 import { shuffle } from "@/lib/shuffle";
 import type { MatchingPair } from "@/lib/types";
+import type { Reward } from "@/lib/gamify";
+import { RewardBanner } from "@/components/reward-banner";
 
 type Props = { certId: string; title: string; pairs: MatchingPair[]; matchOrder: MatchingPair[] };
 
@@ -20,6 +22,7 @@ export function MatchGame({ certId, title, pairs, matchOrder }: Props) {
   const [mistakes, setMistakes] = useState(0);
   const [seconds, setSeconds] = useState(0);
   const [saved, setSaved] = useState<string | null>(null);
+  const [reward, setReward] = useState<Reward | null>(null);
   const savedRound = useRef(-1);
   const done = solved.size === pairs.length;
 
@@ -32,8 +35,10 @@ export function MatchGame({ certId, title, pairs, matchOrder }: Props) {
   useEffect(() => {
     if (!done || savedRound.current === round) return;
     savedRound.current = round;
-    recordMatch(certId, pairs.length, mistakes, seconds).then((r) =>
-      setSaved("error" in r && r.error ? `Could not save: ${r.error}` : `+${(r as { xp: number }).xp} XP`));
+    recordMatch(certId, pairs.length, mistakes, seconds).then((r) => {
+      setSaved(r.error ? `Could not save: ${r.error}` : "");
+      setReward(r.reward ?? null);
+    });
   }, [done, round, certId, pairs.length, mistakes, seconds]);
 
   function pickMatch(id: string) {
@@ -49,7 +54,7 @@ export function MatchGame({ certId, title, pairs, matchOrder }: Props) {
   }
 
   function replay() {
-    setSolved(new Set()); setTerm(null); setMistakes(0); setSeconds(0); setSaved(null);
+    setSolved(new Set()); setTerm(null); setMistakes(0); setSeconds(0); setSaved(null); setReward(null);
     setTerms(shuffle(pairs));
     setMatches(shuffle(pairs));
     setRound((r) => r + 1);
@@ -71,6 +76,7 @@ export function MatchGame({ certId, title, pairs, matchOrder }: Props) {
         <div className="card space-y-3 text-center">
           <p className="text-4xl font-extrabold text-ok">All matched!</p>
           <p className="text-muted">{mistakes} mistakes in {seconds} seconds. {saved ?? "Saving..."}</p>
+          {reward && <RewardBanner reward={reward} />}
           <div className="flex justify-center gap-2">
             <button className="btn-ghost" onClick={replay}>Play again</button>
             <Link href="/match" className="btn">More games</Link>
