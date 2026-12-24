@@ -18,6 +18,8 @@ async function QuizHome({ searchParams }: PageProps<"/quiz">) {
       .eq("user_id", userId).lte("due_at", new Date().toISOString()),
   ]);
   const total = qs?.length ?? 0;
+  // Only offer exam lengths the bank can fill.
+  const examSizes = [25, 50, 75, 100].filter((n) => n <= total);
   const inDomain = (id: string) => (qs ?? []).filter((q) => q.domain_id === id).length;
 
   return (
@@ -39,8 +41,8 @@ async function QuizHome({ searchParams }: PageProps<"/quiz">) {
           <p className="text-sm text-muted">Weighted by NREMT domain. No feedback until the end.</p>
           <input type="hidden" name="cert" value={cert} />
           <input type="hidden" name="mode" value="exam" />
-          <select name="count" className="input" defaultValue="50">
-            {[25, 50, 75, 100].map((n) => <option key={n} value={n}>{n} questions</option>)}
+          <select name="count" className="input" defaultValue={examSizes.includes(50) ? 50 : examSizes[0]}>
+            {examSizes.map((n) => <option key={n} value={n}>{n} questions</option>)}
           </select>
           <button className="btn w-full">Start exam</button>
         </form>
