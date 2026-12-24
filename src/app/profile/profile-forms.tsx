@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { submitVerification, updateProfile, type FormState } from "./actions";
 import type { Certification, Profile, Verification } from "@/lib/types";
+import { usernameFromDisplayName } from "@/lib/username";
 
 function Status({ state }: { state: FormState }) {
   if (state.error) return <p className="text-sm text-brand">{state.error}</p>;
@@ -23,17 +24,31 @@ function CertSelect({ name, certs, value }: { name: string; certs: Certification
 
 export function ProfileForm({ profile, certs }: { profile: Profile; certs: Certification[] }) {
   const [state, action, pending] = useActionState(updateProfile, {});
+  const displayNameRef = useRef<HTMLInputElement>(null);
+  const usernameRef = useRef<HTMLInputElement>(null);
+  const [usernameHint, setUsernameHint] = useState("");
+
+  function matchDisplayName() {
+    const username = usernameFromDisplayName(displayNameRef.current?.value ?? "");
+    if (username && usernameRef.current) usernameRef.current.value = username;
+    setUsernameHint(username ? "" : "Enter a display name with at least 3 letters or numbers first.");
+  }
+
   return (
     <form action={action} className="card space-y-4">
       <h2 className="text-lg font-semibold">Your profile</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="display_name">Display name</label>
-          <input className="input" id="display_name" name="display_name" defaultValue={profile.display_name ?? ""} />
+          <input ref={displayNameRef} className="input" id="display_name" name="display_name" defaultValue={profile.display_name ?? ""} />
         </div>
         <div>
           <label className="label" htmlFor="username">Username</label>
-          <input className="input" id="username" name="username" defaultValue={profile.username ?? ""} placeholder="medic_jane" />
+          <input ref={usernameRef} className="input" id="username" name="username" defaultValue={profile.username ?? ""} placeholder="medic_jane" />
+          <button type="button" className="mt-1 text-sm font-semibold text-brand" onClick={matchDisplayName}>
+            Match my display name
+          </button>
+          <p role="status" className="text-sm text-muted">{usernameHint}</p>
         </div>
         <div>
           <label className="label" htmlFor="current_cert_id">Current certification</label>
