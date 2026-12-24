@@ -11,6 +11,7 @@ Built with Next.js 16, Tailwind CSS 4 and Supabase.
 - License verification requests (admin approves against the NREMT/IBSC public lookup)
 - Progress dashboard with accuracy by exam domain
 - Public profile pages at `/u/<username>` with verified badges
+- Lessons, quizzes and matching games for EMR, EMT, AEMT and Paramedic (in `content/`, bundled by `scripts/build-content-json.mjs`)
 - Database schema for questions, answer choices, literature, attempts, spaced review,
   peer flagging (auto-hide after 3 red flags when red > 30%), friendships and the media library
 

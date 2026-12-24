@@ -5,10 +5,14 @@ type Client = Awaited<ReturnType<typeof createClient>>;
 
 export const DEFAULT_CERT = "PARAMEDIC";
 
-// Certifications that have at least one published module.
+// Certifications that have at least one published module, from entry level up.
 export async function certsWithContent(supabase: Client) {
-  const { data } = await supabase.from("modules").select("cert_id");
-  return [...new Set((data ?? []).map((r) => r.cert_id as string))];
+  const [{ data: modules }, { data: certs }] = await Promise.all([
+    supabase.from("modules").select("cert_id"),
+    supabase.from("certifications").select("id").order("sort_order"),
+  ]);
+  const used = new Set((modules ?? []).map((r) => r.cert_id as string));
+  return (certs ?? []).map((c) => c.id as string).filter((id) => used.has(id));
 }
 
 // Pick which cert's content to show: the one asked for, else the profile's goal, else the default.
